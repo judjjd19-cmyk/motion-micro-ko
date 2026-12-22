@@ -71,7 +71,11 @@ np.savez_compressed("motion.npz", motion=motion, foot_plan=foot_plan)
 
 ![왼쪽은 실제 입력 문장·태그와 초기 포즈, 오른쪽은 생성된 관절 자세](examples/motion-output.svg)
 
+그림의 초 표시는 **생성된 동작 안에서 프레임을 뽑은 시점**입니다. 모델 실행 시간은 아래 CPU 측정 표에 따로 있습니다.
+
 같은 태그 조합을 만들어 다시 실행하려면 `python examples/run_demo.py`.
+
+[같은 문장·자세에서 감정만 바꾼 비교](examples/emotion-comparison.svg)에서는 손목 위치의 RMS 차이가 `neutral` 대비 `happy` 0.073%, `sad` 0.083%였습니다(합성 리그 높이 기준). 이 예제에서 감정별 동작 차이는 작았습니다.
 
 **CPU 측정:** Intel Core i7-2600 (3.40GHz), PyTorch CPU, 1스레드, 배치 1.
 
