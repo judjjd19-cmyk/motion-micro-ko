@@ -65,33 +65,44 @@ def make_input(model):
     return prefix,a,o,c,fut
 
 def draw(prefix,a,o,motion):
-    p_in=audit.points(prefix,a,o)[0,-1]
     p_out=audit.points(motion,a,o)[0]
     times=[0,63,127,191,255]
-    points=[p_in]+[p_out[t] for t in times]
     def view(p):
         q=p-p[0]
         return np.column_stack((.94*q[:,0]+.34*q[:,2],-q[:,1]))
-    projected=[view(p) for p in points]
+    projected=[view(p_out[t]) for t in times]
     size=max(np.ptp(q,axis=0).max() for q in projected)
-    captions=["Input pose"]+[f"{(i+1)/30:.2f} s" for i in times]
-    svg=['<svg xmlns="http://www.w3.org/2000/svg" width="924" height="330" viewBox="0 0 924 330" role="img" aria-label="Synthetic input rig and five measured model output frames">',
-         '<rect width="924" height="330" rx="18" fill="#eef3fa"/>',
-         '<g font-family="system-ui,sans-serif" fill="#172b45">',
-         '<text x="22" y="38" font-size="22" font-weight="bold">Motion Micro: actual CPU output</text>',
-         '<text x="22" y="60" font-size="13">Neutral starting pose, Korean speech control, happy emotion, 256 output frames</text>']
-    for i,(q,caption) in enumerate(zip(projected,captions)):
-        x=14+i*151
-        col="#495b78" if i==0 else "#126e78"
-        svg.append(f'<rect x="{x}" y="82" width="142" height="218" rx="14" fill="white"/>')
-        svg.append(f'<text x="{x+71}" y="278" font-size="13" text-anchor="middle">{caption}</text>')
-        xy=q/size*130+[x+71,174]
+    svg=['<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="330" viewBox="0 0 1120 330" role="img" aria-label="Actual text and tensor inputs on the left; five 3D motion output frames on the right">',
+         '<rect width="1120" height="330" rx="18" fill="#eef3fa"/>',
+         '<g font-family="system-ui, Malgun Gothic, sans-serif" fill="#172b45">',
+         '<text x="24" y="39" font-size="21" font-weight="bold">입력</text>',
+         '<text x="365" y="39" font-size="21" font-weight="bold">출력 · 실제 생성한 3D 동작</text>',
+         '<rect x="18" y="56" width="315" height="247" rx="14" fill="white"/>',
+         '<text x="38" y="91" font-size="17" font-weight="bold">안녕하세요!</text>',
+         '<text x="38" y="117" font-size="17" font-weight="bold">오늘 만나서 반갑습니다.</text>',
+         '<g fill="#475a74" font-size="14">',
+         '<text x="38" y="153">본인 발화 · 상대 비발화 · happy</text>',
+         '<text x="38" y="181">초기 자세: 중립 자세 64프레임</text>',
+         '<text x="38" y="208">활동량: 4구간 × 7채널</text>',
+         '<text x="38" y="240">입력: examples/input.npz</text>',
+         '<text x="270" y="278" text-anchor="middle">초기 포즈</text></g>']
+    start=view(audit.points(prefix,a,o)[0,-1])
+    xy=start/max(np.ptp(start,axis=0).max(),1e-12)*59+[270,233]
+    for k,parent in enumerate(audit.codec.parents):
+        if parent>=0:
+            u,v=xy[parent];w,z=xy[k]
+            svg.append(f'<path d="M{u:.2f},{v:.2f} L{w:.2f},{z:.2f}" stroke="#536883" stroke-width="1.6" stroke-linecap="round"/>')
+    for i,(t,q) in enumerate(zip(times,projected)):
+        x=355+i*151
+        svg.append(f'<rect x="{x}" y="56" width="142" height="247" rx="14" fill="white"/>')
+        svg.append(f'<text x="{x+71}" y="276" font-size="13" text-anchor="middle">{(t+1)/30:.2f} s</text>')
+        xy=q/size*130+[x+71,166]
         for k,parent in enumerate(audit.codec.parents):
             if parent>=0:
                 u,v=xy[parent];w,z=xy[k]
-                svg.append(f'<path d="M{u:.2f},{v:.2f} L{w:.2f},{z:.2f}" stroke="{col}" stroke-width="2.5" stroke-linecap="round"/>')
+                svg.append(f'<path d="M{u:.2f},{v:.2f} L{w:.2f},{z:.2f}" stroke="#126e78" stroke-width="2.5" stroke-linecap="round"/>')
         for u,v in xy:
-            svg.append(f'<circle cx="{u:.2f}" cy="{v:.2f}" r="2.2" fill="{col}"/>')
+            svg.append(f'<circle cx="{u:.2f}" cy="{v:.2f}" r="2.2" fill="#126e78"/>')
     return "\n".join(svg+["</g></svg>",""])
 
 def main():
@@ -119,8 +130,9 @@ def main():
     np.testing.assert_allclose(motion, output,atol=1e-7,rtol=1e-7)
     np.testing.assert_array_equal(feet,ff)
     args.out.mkdir(parents=True,exist_ok=True)
-    (args.out/"motion-output.svg").write_text(draw(*inputs[:3],motion),encoding="utf-8")
+    (args.out/"motion-output.svg").write_text(draw(*inputs[:3],motion),encoding="utf-8",newline="\n")
     np.savez_compressed(args.out/"motion.npz", motion=motion,foot_plan=feet)
+    np.savez_compressed(args.out/"input.npz", **dict(zip(("prefix","a","o","c","fut_act"),inputs)))
     med=statistics.median(times)
     details={"text":TEXT,"frames":int(motion.shape[1]),"shape":motion.shape,
              "foot_plan_shape":feet.shape,"load_s":load,"first_infer_s":first,

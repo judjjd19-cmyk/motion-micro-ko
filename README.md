@@ -70,6 +70,8 @@ np.savez_compressed("motion.npz", motion=motion, foot_plan=foot_plan)
 
 ![입력 준비 자세와 실제 CPU 추론 결과의 3D 관절 투영](examples/motion-output.svg)
 
+[실제 입력 배열 다운로드](examples/input.npz)
+
 ```sh
 python examples/run_demo.py
 ```
