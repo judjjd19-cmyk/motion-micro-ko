@@ -74,8 +74,6 @@ np.savez_compressed("motion.npz", motion=motion, foot_plan=foot_plan)
 | 2.67–4.80초 | 상대 발화. 본인 텍스트 없음 | `(0, 1)` | `neutral` |
 | 4.80–8.53초 | 그래도 만나서 정말 반가워요! | `(1, 0)` | `happy` |
 
-![왼쪽은 실제 입력 문장·태그와 초기 포즈, 오른쪽은 생성된 관절 자세](examples/motion-output.svg)
-
 그림의 초 표시는 **생성된 동작 안에서 프레임을 뽑은 시점**입니다. 모델 실행 시간은 아래 CPU 측정 표에 따로 있습니다.
 
 같은 태그 조합을 만들어 다시 실행하려면 `python examples/run_demo.py`.
