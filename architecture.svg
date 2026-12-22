@@ -1,13 +1,55 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="260" viewBox="0 0 880 260" role="img" aria-labelledby="title desc">
-<title id="title">Motion Micro architecture</title><desc id="desc">Input pose and activity drive motion bank retrieval. Retrieved motion and Korean controls enter a residual TCN, followed by kinematic projection and 256 frame output.</desc>
-<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8z" fill="#53698d"/></marker></defs>
-<rect x="1" y="1" width="878" height="258" rx="20" fill="#f5f8ff" stroke="#cfd9ee"/>
-<g font-family="system-ui, Malgun Gothic, sans-serif" fill="#1e2d45">
-<text x="28" y="40" font-size="23" font-weight="700">Motion Micro</text>
-<text x="28" y="65" font-size="13" fill="#53698d">Motion bank retrieval + residual temporal convolution</text>
-<g fill="#fff" stroke="#b7c7e1"><rect x="25" y="104" width="177" height="105" rx="12"/><rect x="238" y="104" width="184" height="105" rx="12"/><rect x="458" y="104" width="183" height="105" rx="12"/><rect x="677" y="104" width="178" height="105" rx="12"/></g>
-<g stroke="#53698d" stroke-width="2" marker-end="url(#arrow)"><path d="M202 157 H233"/><path d="M422 157 H453"/><path d="M641 157 H672"/></g>
-<g text-anchor="middle" font-size="16" font-weight="650"><text x="113" y="136">입력</text><text x="330" y="136">모션 뱅크 검색</text><text x="550" y="136">잔차 TCN</text><text x="766" y="136">동작 복원·보정</text></g>
-<g text-anchor="middle" font-size="12.5" fill="#53698d"><text x="113" y="163">과거 자세 64프레임</text><text x="113" y="184">활동량 7차원</text><text x="330" y="163">유사 동작 조각 검색</text><text x="330" y="184">방향·다리 길이 정렬</text><text x="550" y="163">8블록 · 폭 128</text><text x="550" y="184">키프레임·세부 동작 보정</text><text x="766" y="163">관절·발 접지 보정</text><text x="766" y="184">256프레임 · 54 DoF</text></g>
-<text x="550" y="89" text-anchor="middle" font-size="12.5" fill="#53698d">한국어 발화 제어 43차원 ↓</text>
-</g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="460" viewBox="0 0 980 460" role="img" aria-labelledby="title desc">
+<title id="title">Motion Micro의 검색·TCN·기하 복원 구조</title>
+<desc id="desc">활동량을 기준으로 움직임을 검색하고, 8단 대칭 팽창 잔차 TCN의 두 헤드로 기본 키프레임과 세부 동작을 교정한 뒤 스플라인과 역기구학으로 복원한다.</desc>
+<defs><marker id="ar" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7z" fill="#4b6382"/></marker></defs>
+<rect x="1" y="1" width="978" height="458" rx="20" fill="#f5f8fd" stroke="#cdd8e7"/>
+<g font-family="system-ui, Malgun Gothic, sans-serif" fill="#14243b">
+<text x="26" y="36" font-size="23" font-weight="700">Motion Micro · inference architecture</text>
+<g stroke="#b7c8df" fill="#fff">
+<rect x="25" y="62" width="207" height="92" rx="12"/>
+<rect x="25" y="166" width="207" height="81" rx="12"/>
+<rect x="25" y="260" width="207" height="91" rx="12"/>
+<rect x="290" y="63" width="407" height="289" rx="14" fill="#e9f0ff" stroke="#aabcee"/>
+<rect x="752" y="63" width="204" height="72" rx="12" fill="#fff"/>
+<rect x="752" y="157" width="204" height="82" rx="12" fill="#fff"/>
+<rect x="752" y="260" width="204" height="92" rx="12" fill="#fff"/>
+<rect x="290" y="377" width="666" height="54" rx="12" fill="#e8f8f1" stroke="#a9d6c2"/>
+</g>
+<g fill="none" stroke="#4b6382" stroke-width="2" marker-end="url(#ar)">
+<path d="M232 108 H281"/>
+<path d="M130 154 V163"/>
+<path d="M232 207 H281"/>
+<path d="M232 303 H274 V259 H282"/>
+<path d="M697 105 H745"/>
+<path d="M854 135 V152"/>
+<path d="M854 239 V254"/>
+<path d="M854 352 V372"/>
+</g>
+<g font-size="15" font-weight="700">
+<text x="41" y="86">64프레임 자세 · 골격</text>
+<text x="41" y="191">활동량 최근접 검색</text>
+<text x="41" y="285">한국어 제어 · 43D</text>
+<text x="312" y="92">잔차 TCN · 8블록 · 폭 128</text>
+<text x="770" y="87">미래만 선택 · 128스텝</text>
+<text x="770" y="182">두 보정 헤드 · 각각 54D</text>
+<text x="770" y="285">기하 복원 및 발 보정</text>
+<text x="623" y="409" text-anchor="middle">출력 · 256프레임 × 54 DoF + 좌우 발 상태</text>
+</g>
+<g font-size="12.5" fill="#435b77">
+<text x="41" y="110">2프레임마다 자세 인코딩</text><text x="41" y="132">활동량 7D · 64프레임 단위</text>
+<text x="41" y="213">뱅크 선택 → 방향·크기 정렬</text><text x="41" y="233">기본 키프레임과 중간 세부값</text>
+<text x="41" y="307">발화 상태 · 감정 · 문자 특성</text><text x="41" y="330">4프레임당 제어 벡터 하나</text>
+<text x="312" y="119">특징 결합 [B,160,403] · 과거 32 + 미래 128</text>
+<text x="312" y="146">입력 선형 투영 403 → 128 + tanh</text>
+<text x="770" y="108">과거 32스텝은 출력에서 제외</text>
+<text x="770" y="203">키프레임 / 중간 세부값</text><text x="770" y="222">sinh·스케일 복원 후 기본값에 더함</text>
+<text x="770" y="307">3차 스플라인 + 중간 세부값</text><text x="770" y="329">다리 길이·발 상태 제약 투영</text>
+</g>
+<rect x="311" y="164" width="365" height="133" rx="10" fill="#fff" stroke="#b7c8df"/>
+<g font-size="13" fill="#263e60">
+<text x="328" y="190" font-weight="700">블록 d · 양방향 팽창 시간 혼합</text>
+<text x="328" y="214">Concat(h[t−d], h[t], h[t+d]) · 384채널</text>
+<text x="328" y="239">Linear 384 → 128 · tanh · 1/√8</text>
+<text x="328" y="266">잔차 더하기: h[t] + 위 결과</text>
+<text x="312" y="322">d = 1, 2, 4, 8, 16, 32, 64, 128</text>
+</g></g></svg>
