@@ -57,7 +57,7 @@ with np.load("examples/input.npz", allow_pickle=False) as data:
 np.savez_compressed("motion.npz", motion=motion, foot_plan=foot_plan)
 ```
 
-출력은 `motion` (1×256×54 자세)과 `foot_plan` (1×256 발 움직임 상태)입니다.
+출력 `.npz`에는 `motion` (`float64`, 1×256×54 관절 자세 계수)과 `foot_plan` (`int64`, 1×256 좌우 발 상태 코드)이 들어갑니다. 오른쪽 동작 예시의 4번째 프레임(`motion[0, 3, :6]`)은 `[-0.018666, -0.037508, -0.000843, -0.116871, 0.887759, 0.060307]`, 같은 프레임의 `foot_plan[0, 3]`은 `0`입니다.
 
 ## 실제 실행 예시
 
