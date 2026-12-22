@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+
+# Raw training dataset & intermediate archives (do NOT commit)
+RE_BOB_702.npz
+*_results.zip
+fold_*/
+*.ckpt
+
+# OS / Editor
+.DS_Store
+Thumbs.db
