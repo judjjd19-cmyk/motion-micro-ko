@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="260" viewBox="0 0 880 260" role="img" aria-labelledby="title desc">
+<title id="title">Motion Micro architecture</title><desc id="desc">Input pose and activity drive motion bank retrieval. Retrieved motion and Korean controls enter a residual TCN, followed by kinematic projection and 256 frame output.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8z" fill="#53698d"/></marker></defs>
+<rect x="1" y="1" width="878" height="258" rx="20" fill="#f5f8ff" stroke="#cfd9ee"/>
+<g font-family="system-ui, Malgun Gothic, sans-serif" fill="#1e2d45">
+<text x="28" y="40" font-size="23" font-weight="700">Motion Micro</text>
+<text x="28" y="65" font-size="13" fill="#53698d">Motion bank retrieval + residual temporal convolution</text>
+<g fill="#fff" stroke="#b7c7e1"><rect x="25" y="104" width="177" height="105" rx="12"/><rect x="238" y="104" width="184" height="105" rx="12"/><rect x="458" y="104" width="183" height="105" rx="12"/><rect x="677" y="104" width="178" height="105" rx="12"/></g>
+<g stroke="#53698d" stroke-width="2" marker-end="url(#arrow)"><path d="M202 157 H233"/><path d="M422 157 H453"/><path d="M641 157 H672"/></g>
+<g text-anchor="middle" font-size="16" font-weight="650"><text x="113" y="136">입력</text><text x="330" y="136">모션 뱅크 검색</text><text x="550" y="136">잔차 TCN</text><text x="766" y="136">동작 복원·보정</text></g>
+<g text-anchor="middle" font-size="12.5" fill="#53698d"><text x="113" y="163">과거 자세 64프레임</text><text x="113" y="184">활동량 7차원</text><text x="330" y="163">유사 동작 조각 검색</text><text x="330" y="184">방향·다리 길이 정렬</text><text x="550" y="163">8블록 · 폭 128</text><text x="550" y="184">키프레임·세부 동작 보정</text><text x="766" y="163">관절·발 접지 보정</text><text x="766" y="184">256프레임 · 54 DoF</text></g>
+<text x="550" y="89" text-anchor="middle" font-size="12.5" fill="#53698d">한국어 발화 제어 43차원 ↓</text>
+</g></svg>

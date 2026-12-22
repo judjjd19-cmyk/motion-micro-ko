@@ -1,6 +1,12 @@
 # Motion Micro
 
-**한국어 대화용 3D 전신 모션 생성 모델.** 64프레임의 자세와 발화·감정·활동량을 입력하면, 30fps로 다음 256프레임(약 8.5초)을 생성합니다. 모델은 46만 파라미터, 가중치는 1.85MB입니다.
+**한국어만 지원하는 3D 전신 모션 생성 모델.** 과거 64프레임의 자세와 발화·감정·활동량을 받아 다음 256프레임(30fps, 약 8.5초)을 생성합니다. 모델은 46만 파라미터, 가중치는 1.85MB입니다.
+
+## 아키텍처
+
+![Motion Micro의 모션 뱅크 검색, 잔차 TCN, 동작 복원 구조](architecture.svg)
+
+활동량이 비슷한 동작 조각을 **모션 뱅크**에서 찾아 몸의 방향과 다리 길이에 맞춥니다. **8블록 잔차 TCN**이 한국어 발화 제어를 받아 키프레임과 세부 움직임을 보정하고, 마지막에 관절 자세와 발 접지를 보정합니다.
 
 ## 사용법
 
@@ -10,7 +16,20 @@ cd motion-micro-ko
 python -m pip install -r requirements.txt
 ```
 
-아래 예시는 준비한 입력 `input.npz`에서 동작을 생성합니다. 필요한 배열은 `prefix` (N×64×54), `a` (N×66), `o` (N×21×3), `c` (N×80×43), `fut_act` (N×4×7)입니다. 한국어 발화 제어 벡터는 [`make_control_block`](code/infer.py)으로 만들 수 있습니다.
+### 한국어 발화 제어 태그
+
+[`make_control_block`](code/infer.py)은 **4프레임당 43차원 벡터 하나**를 만듭니다. 과거 64프레임과 미래 256프레임을 합해 배치당 80개가 필요합니다.
+
+| 인자 | 값과 의미 |
+|---|---|
+| `own`, `partner` | 각각 본인·상대의 발화 상태: `0` 말하지 않음, `1` 발화 중, `2` 미관측 |
+| `own_text` | 본인의 한국어 발화 텍스트. 발화 중일 때 글자 수·한글 음절 수·구두점 등의 정보를 사용하며 문장 의미를 인코딩하지 않습니다. |
+| `own_emotion` | `neutral`, `happy`, `sad`, `angry`, `surprise`, `disgust`, `fear`, `unknown`. 본인이 말하지 않을 때는 `neutral`입니다. |
+| `own_elapsed`, `partner_elapsed` | 각 발화가 시작된 뒤 경과 시간(초). 발화 중일 때 0~5초로 제한됩니다. |
+
+### 추론 예제
+
+`input.npz`에 `prefix` (1×64×54), `a` (1×66, 기준 자세), `o` (1×21×3, 관절 오프셋), `fut_act` (1×4×7)를 준비합니다. `fut_act`는 미래 **64프레임 구간마다** 왼발·오른발·골반·상체·왼무릎·오른무릎의 로그 운동 에너지와 저속 발 비율을 담습니다.
 
 ```python
 import sys
@@ -18,20 +37,31 @@ import sys
 import numpy as np
 
 sys.path.insert(0, "code")
-from infer import Activity256Generator
+from infer import Activity256Generator, make_control_block
 
 model = Activity256Generator(
     "final_model/model.pt", "final_model/motion_bank.npz", device="cpu"
 )
+
+# 예시: 과거 16블록은 대기, 미래 64블록은 본인 발화
+c = np.stack([
+    make_control_block(own=0, partner=0) if t < 16 else
+    make_control_block(
+        own=1, partner=0, own_text="안녕하세요.",
+        own_emotion="happy", own_elapsed=(t - 16) * 4 / 30,
+    )
+    for t in range(80)
+])[None, ...]
+
 with np.load("input.npz", allow_pickle=False) as data:
     motion, foot_plan = model.generate(
-        *(data[key] for key in ("prefix", "a", "o", "c", "fut_act"))
+        data["prefix"], data["a"], data["o"], c, data["fut_act"]
     )
 
 np.savez_compressed("motion.npz", motion=motion, foot_plan=foot_plan)
 ```
 
-`motion`은 `(N, 256, 54)` 자세 시퀀스, `foot_plan`은 `(N, 256)` 발 움직임 상태입니다.
+출력은 `motion` (1×256×54 자세)과 `foot_plan` (1×256 발 움직임 상태)입니다.
 
 ## 데이터 출처
 
