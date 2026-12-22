@@ -2,6 +2,8 @@
 
 **한국어만 지원하는 3D 전신 모션 생성 모델.** 과거 64프레임의 자세와 발화·감정·활동량을 받아 다음 256프레임(30fps, 약 8.5초)을 생성합니다. 모델은 46만 파라미터, 가중치는 1.85MB입니다.
 
+[감정 태그](#감정-태그) · [실제 실행 예시](#실제-실행-예시)
+
 ## 아키텍처
 
 ![Motion Micro의 모션 뱅크 검색, 잔차 TCN, 동작 복원 구조](architecture.svg)
@@ -24,12 +26,17 @@ python -m pip install -r requirements.txt
 |---|---|
 | `own`, `partner` | 각각 본인·상대의 발화 상태: `0` 말하지 않음, `1` 발화 중, `2` 미관측 |
 | `own_text` | 본인의 한국어 발화 텍스트. 발화 중일 때 글자 수·한글 음절 수·구두점 등의 정보를 사용하며 문장 의미를 인코딩하지 않습니다. |
-| `own_emotion` | `neutral`, `happy`, `sad`, `angry`, `surprise`, `disgust`, `fear`, `unknown`. 본인이 말하지 않을 때는 `neutral`입니다. |
 | `own_elapsed`, `partner_elapsed` | 각 발화가 시작된 뒤 경과 시간(초). 발화 중일 때 0~5초로 제한됩니다. |
+
+### 감정 태그
+
+`own_emotion`: **`neutral` · `happy` · `sad` · `angry` · `surprise` · `disgust` · `fear` · `unknown`**.
+
+코드에서는 `normal`도 `neutral`로 처리합니다. 내 발화가 없으면 `neutral`을 사용합니다. 학습 데이터와 같은 순서로 벡터의 `c[11:19]`에 원-핫으로 들어갑니다. 예를 들어 `neutral → c[11]`, `happy → c[12]`, `sad → c[13]`입니다.
 
 ### 추론 예제
 
-`input.npz`에 `prefix` (1×64×54), `a` (1×66, 기준 자세), `o` (1×21×3, 관절 오프셋), `fut_act` (1×4×7)를 준비합니다. `fut_act`는 미래 **64프레임 구간마다** 왼발·오른발·골반·상체·왼무릎·오른무릎의 로그 운동 에너지와 저속 발 비율을 담습니다.
+[실제 예제 입력](examples/input.npz)을 그대로 쓰거나, 같은 형식의 입력을 준비합니다. 키는 `prefix` (1×64×54), `a` (1×66), `o` (1×21×3), `c` (1×80×43), `fut_act` (1×4×7)입니다. `fut_act`는 미래 64프레임 구간별 여섯 관절 그룹의 로그 운동 에너지와 저속 발 비율입니다.
 
 ```python
 import sys
@@ -37,25 +44,14 @@ import sys
 import numpy as np
 
 sys.path.insert(0, "code")
-from infer import Activity256Generator, make_control_block
+from infer import Activity256Generator
 
 model = Activity256Generator(
     "final_model/model.pt", "final_model/motion_bank.npz", device="cpu"
 )
-
-# 예시: 과거 16블록은 대기, 미래 64블록은 본인 발화
-c = np.stack([
-    make_control_block(own=0, partner=0) if t < 16 else
-    make_control_block(
-        own=1, partner=0, own_text="안녕하세요.",
-        own_emotion="happy", own_elapsed=(t - 16) * 4 / 30,
-    )
-    for t in range(80)
-])[None, ...]
-
-with np.load("input.npz", allow_pickle=False) as data:
+with np.load("examples/input.npz", allow_pickle=False) as data:
     motion, foot_plan = model.generate(
-        data["prefix"], data["a"], data["o"], c, data["fut_act"]
+        *(data[key] for key in ("prefix", "a", "o", "c", "fut_act"))
     )
 
 np.savez_compressed("motion.npz", motion=motion, foot_plan=foot_plan)
@@ -65,22 +61,23 @@ np.savez_compressed("motion.npz", motion=motion, foot_plan=foot_plan)
 
 ## 실제 실행 예시
 
-**입력:** 합성 중립 자세 64프레임 · `안녕하세요! 오늘 만나서 반갑습니다.` · 본인 발화 · `happy`
-**출력:** `motion (1, 256, 54)` · `foot_plan (1, 256)`. 아래는 실제 출력에서 뽑은 프레임입니다.
+**입력:** 중립 자세 64프레임 + 아래 한국어 발화·감정 태그 조합. **출력:** 실제 생성된 256프레임 3D 자세.
 
-![입력 준비 자세와 실제 CPU 추론 결과의 3D 관절 투영](examples/motion-output.svg)
+| 생성 구간 | 실제 입력 문장 | `(own, partner)` | `own_emotion` |
+|---|---|---|---|
+| 0–2.67초 | 오늘은 조금 속상했어요. | `(1, 0)` | `sad` |
+| 2.67–4.80초 | 상대 발화. 본인 텍스트 없음 | `(0, 1)` | `neutral` |
+| 4.80–8.53초 | 그래도 만나서 정말 반가워요! | `(1, 0)` | `happy` |
 
-[실제 입력 배열 다운로드](examples/input.npz)
+![왼쪽은 실제 입력 문장·태그와 초기 포즈, 오른쪽은 생성된 관절 자세](examples/motion-output.svg)
 
-```sh
-python examples/run_demo.py
-```
+같은 태그 조합을 만들어 다시 실행하려면 `python examples/run_demo.py`.
 
 **CPU 측정:** Intel Core i7-2600 (3.40GHz), PyTorch CPU, 1스레드, 배치 1.
 
 | 가중치·뱅크 로딩¹ | 첫 256프레임 | 반복 추론 중앙값 (15회) | 로딩 후 / 최대 RAM² |
 |---:|---:|---:|---:|
-| 0.259초 | 0.319초 | 0.122초 | 283 / 288 MiB |
+| 0.240초 | 0.120초 | 0.111초 | 282 / 287 MiB |
 
 ¹ Python과 라이브러리 import 제외. ² 전체 프로세스 작업 집합. 8.53초 길이의 동작을 한 번에 생성하는 속도이며, 스트리밍 지연을 측정한 값은 아닙니다.
 

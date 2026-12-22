@@ -19,7 +19,20 @@ sys.path.insert(0, str(ROOT / "code"))
 from infer import Activity256Generator, make_control_block
 import audit
 
-TEXT = "안녕하세요! 오늘 만나서 반갑습니다."
+FIRST = "오늘은 조금 속상했어요."
+LAST = "그래도 만나서 정말 반가워요!"
+
+def demo_control_block(i):
+    """Past 16 blocks are idle; future blocks alternate self/partner/self."""
+    if i < 16:
+        return make_control_block()
+    if i < 36:
+        return make_control_block(own=1,partner=0,own_text=FIRST,
+                                  own_emotion="sad",own_elapsed=(i-16)*4/30)
+    if i < 52:
+        return make_control_block(own=0,partner=1,partner_elapsed=(i-36)*4/30)
+    return make_control_block(own=1,partner=0,own_text=LAST,
+                              own_emotion="happy",own_elapsed=(i-52)*4/30)
 
 def memory():
     if os.name != "nt":
@@ -52,11 +65,9 @@ def make_input(model):
     o=o[None]*scale
     a=np.zeros((1,66)); a[0,1]=.89*scale
     prefix=np.zeros((1,64,54))
-    c=np.stack([
-        make_control_block() if i<16 else make_control_block(
-            own=1,partner=0,own_text=TEXT,own_emotion="happy",own_elapsed=(i-16)*4/30)
-        for i in range(80)
-    ])[None]
+    c=np.stack([demo_control_block(i) for i in range(80)])[None]
+    assert (c[0,0,11],c[0,16,13],c[0,36,11],c[0,52,12]) == (1,1,1,1)
+    assert (c[0,16,6],c[0,36,9],c[0,52,6]) == (1,1,1)
     # Explicit per-chunk activity schedule based on robust bank statistics.
     base=np.median(model.bank["log_e_bank"],axis=(0,1))
     adjust=np.array([-.15,.12,.25,-.10])[:,None]
@@ -66,7 +77,7 @@ def make_input(model):
 
 def draw(prefix,a,o,motion):
     p_out=audit.points(motion,a,o)[0]
-    times=[0,63,127,191,255]
+    times=[0,63,109,155,255]
     def view(p):
         q=p-p[0]
         return np.column_stack((.94*q[:,0]+.34*q[:,2],-q[:,1]))
@@ -78,13 +89,14 @@ def draw(prefix,a,o,motion):
          '<text x="24" y="39" font-size="21" font-weight="bold">입력</text>',
          '<text x="365" y="39" font-size="21" font-weight="bold">출력 · 실제 생성한 3D 동작</text>',
          '<rect x="18" y="56" width="315" height="247" rx="14" fill="white"/>',
-         '<text x="38" y="91" font-size="17" font-weight="bold">안녕하세요!</text>',
-         '<text x="38" y="117" font-size="17" font-weight="bold">오늘 만나서 반갑습니다.</text>',
-         '<g fill="#475a74" font-size="14">',
-         '<text x="38" y="153">본인 발화 · 상대 비발화 · happy</text>',
-         '<text x="38" y="181">초기 자세: 중립 자세 64프레임</text>',
-         '<text x="38" y="208">활동량: 4구간 × 7채널</text>',
-         '<text x="38" y="240">입력: examples/input.npz</text>',
+         '<text x="34" y="88" font-size="15" font-weight="bold">1 · 본인 발화 / sad</text>',
+         f'<text x="34" y="110" font-size="14">{FIRST}</text>',
+         '<text x="34" y="139" font-size="15" font-weight="bold">2 · 상대 발화 / 본인 비발화</text>',
+         '<text x="34" y="173" font-size="15" font-weight="bold">3 · 본인 발화 / happy</text>',
+         f'<text x="34" y="195" font-size="14">{LAST}</text>',
+         '<g fill="#475a74" font-size="12">',
+         '<text x="34" y="228">초기 자세: 중립 64프레임</text>',
+         '<text x="34" y="254">활동량: 4구간 × 7채널</text>',
          '<text x="270" y="278" text-anchor="middle">초기 포즈</text></g>']
     start=view(audit.points(prefix,a,o)[0,-1])
     xy=start/max(np.ptp(start,axis=0).max(),1e-12)*59+[270,233]
@@ -95,7 +107,9 @@ def draw(prefix,a,o,motion):
     for i,(t,q) in enumerate(zip(times,projected)):
         x=355+i*151
         svg.append(f'<rect x="{x}" y="56" width="142" height="247" rx="14" fill="white"/>')
-        svg.append(f'<text x="{x+71}" y="276" font-size="13" text-anchor="middle">{(t+1)/30:.2f} s</text>')
+        svg.append(f'<text x="{x+71}" y="265" font-size="13" text-anchor="middle">{(t+1)/30:.2f} s</text>')
+        tag='본인 · sad' if t<80 else ('상대 발화' if t<144 else '본인 · happy')
+        svg.append(f'<text x="{x+71}" y="285" font-size="12" text-anchor="middle">{tag}</text>')
         xy=q/size*130+[x+71,166]
         for k,parent in enumerate(audit.codec.parents):
             if parent>=0:
@@ -134,7 +148,7 @@ def main():
     np.savez_compressed(args.out/"motion.npz", motion=motion,foot_plan=feet)
     np.savez_compressed(args.out/"input.npz", **dict(zip(("prefix","a","o","c","fut_act"),inputs)))
     med=statistics.median(times)
-    details={"text":TEXT,"frames":int(motion.shape[1]),"shape":motion.shape,
+    details={"text":[FIRST,LAST],"frames":int(motion.shape[1]),"shape":motion.shape,
              "foot_plan_shape":feet.shape,"load_s":load,"first_infer_s":first,
              "warm_median_s":med,"warm_min_s":min(times),"warm_max_s":max(times),
              "runs":len(times),"generated_fps":256/med,"rss_before_imported_load_bytes":before,
