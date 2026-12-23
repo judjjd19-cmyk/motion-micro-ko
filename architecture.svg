@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="980" height="460" viewBox="0 0 980 460" role="img" aria-labelledby="title desc">
-<title id="title">Motion Micro의 검색·TCN·기하 복원 구조</title>
-<desc id="desc">활동량을 기준으로 움직임을 검색하고, 8단 대칭 팽창 잔차 TCN의 두 헤드로 기본 키프레임과 세부 동작을 교정한 뒤 스플라인과 역기구학으로 복원한다.</desc>
+<title id="title">Motion Micro 단일 체크포인트 추론 구조</title>
+<desc id="desc">model.pt에 들어 있는 내부 동작 메모리로 기본 동작을 구성한다. 8블록 양방향 팽창 잔차 TCN이 키프레임과 세부 동작을 보정하고 디코더가 256프레임을 복원한다.</desc>
 <defs><marker id="ar" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7z" fill="#4b6382"/></marker></defs>
 <rect x="1" y="1" width="978" height="458" rx="20" fill="#f5f8fd" stroke="#cdd8e7"/>
 <g font-family="system-ui, Malgun Gothic, sans-serif" fill="#14243b">
-<text x="26" y="36" font-size="23" font-weight="700">Motion Micro · inference architecture</text>
+<text x="26" y="36" font-size="23" font-weight="700">Motion Micro · 단일 체크포인트 추론</text>
 <g stroke="#b7c8df" fill="#fff">
 <rect x="25" y="62" width="207" height="92" rx="12"/>
 <rect x="25" y="166" width="207" height="81" rx="12"/>
@@ -27,7 +27,7 @@
 </g>
 <g font-size="15" font-weight="700">
 <text x="41" y="86">64프레임 자세 · 골격</text>
-<text x="41" y="191">활동량 최근접 검색</text>
+<text x="41" y="191">내부 모션 메모리</text>
 <text x="41" y="285">한국어 제어 · 43D</text>
 <text x="312" y="92">잔차 TCN · 8블록 · 폭 128</text>
 <text x="770" y="87">미래만 선택 · 128스텝</text>
@@ -37,7 +37,7 @@
 </g>
 <g font-size="12.5" fill="#435b77">
 <text x="41" y="110">2프레임마다 자세 인코딩</text><text x="41" y="132">활동량 7D · 64프레임 단위</text>
-<text x="41" y="213">뱅크 선택 → 방향·크기 정렬</text><text x="41" y="233">기본 키프레임과 중간 세부값</text>
+<text x="41" y="213">활동량 검색 → 방향·크기 정렬</text><text x="41" y="233">기본 키프레임과 중간 세부값</text>
 <text x="41" y="307">발화 상태 · 감정 · 문자 특성</text><text x="41" y="330">4프레임당 제어 벡터 하나</text>
 <text x="312" y="119">특징 결합 [B,160,403] · 과거 32 + 미래 128</text>
 <text x="312" y="146">입력 선형 투영 403 → 128 + tanh</text>
