@@ -1,6 +1,6 @@
 # Motion Micro
 
-**한국어만 지원하는 3D 전신 모션 생성 모델.** 과거 64프레임의 자세와 발화·감정·활동량을 받아 다음 256프레임(30fps, 약 8.5초)을 생성합니다. 모델은 46만 파라미터, 가중치는 1.85MB입니다.
+**한국어만 지원하는 3D 전신 모션 생성 모델.** 과거 64프레임의 자세와 발화·감정·활동량을 받아 다음 256프레임(30fps, 약 8.5초)을 생성합니다. 모델은 46만 파라미터, 학습 가중치는 약 1.85MB이며 모션 메모리와 함께 model.pt 한 파일로 로드합니다.
 
 [감정 태그](#감정-태그) · [실제 실행 예시](#실제-실행-예시)
 
@@ -8,7 +8,7 @@
 
 ![Motion Micro의 모션 뱅크 검색, 잔차 TCN, 동작 복원 구조](architecture.svg)
 
-활동량이 비슷한 동작 조각을 **모션 뱅크**에서 찾아 몸의 방향과 다리 길이에 맞춥니다. **8블록 양방향 팽창 잔차 TCN**이 두 보정 헤드에서 키프레임과 중간 세부값을 예측합니다. 디코더가 3차 스플라인으로 프레임을 복원하고, 다리 길이와 발 움직임 제약을 적용합니다.
+활동량이 비슷한 동작 조각을 **모델 내부 모션 메모리**에서 찾아 몸의 방향과 다리 길이에 맞춥니다. **8블록 양방향 팽창 잔차 TCN**이 두 보정 헤드에서 키프레임과 중간 세부값을 예측합니다. 디코더가 3차 스플라인으로 프레임을 복원하고, 다리 길이와 발 움직임 제약을 적용합니다.
 
 ## 사용법
 
@@ -46,9 +46,7 @@ import numpy as np
 sys.path.insert(0, "code")
 from infer import Activity256Generator
 
-model = Activity256Generator(
-    "final_model/model.pt", "final_model/motion_bank.npz", device="cpu"
-)
+model = Activity256Generator("final_model/model.pt", device="cpu")
 with np.load("examples/input.npz", allow_pickle=False) as data:
     motion, foot_plan = model.generate(
         *(data[key] for key in ("prefix", "a", "o", "c", "fut_act"))
@@ -86,7 +84,7 @@ np.savez_compressed("motion.npz", motion=motion, foot_plan=foot_plan)
 |---:|---:|---:|---:|
 | 0.240초 | 0.120초 | 0.111초 | 282 / 287 MiB |
 
-¹ Python과 라이브러리 import 제외. ² 전체 프로세스 작업 집합. 8.53초 길이의 동작을 한 번에 생성하는 속도이며, 스트리밍 지연을 측정한 값은 아닙니다.
+¹ 통합 전 동일 가중치·모션 메모리의 측정 기록이며 Python과 라이브러리 import는 제외했습니다. ² 전체 프로세스 작업 집합. 8.53초 길이의 동작을 한 번에 생성하는 속도이며, 스트리밍 지연을 측정한 값은 아닙니다.
 
 ## 데이터 출처
 

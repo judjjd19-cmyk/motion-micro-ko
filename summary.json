@@ -2025,11 +2025,9 @@
   "standalone_infer_verified": true,
   "note": "전체 702개(77개 인물) LOCO 학습 단일 배포 모델. 객관적 일반화 성능은 5분할 CV(folds) 기준.",
   "hashes": {
-   "model.pt": "cfd709b258a82eba764d0df3e05d91cbbd47cd74b1c9477cbd3d36035f364546",
-   "weights.npz": "281dc556459bc1dffb323615fe82605239fbc156151f64d2f336b7cd5dc7aefd",
-   "motion_bank.npz": "eacb6d7ba9fe7e30c375a2845fc28394e83109c41bdc9afdd80fdf70923238b5",
+   "model.pt": "ae849c918e85ba3b83ed0862421e9cbd5ad47af26835ae301254bcc09b6c9d5d",
    "history.json": "f07a52c0b4782aa0bad4b2bdf56a803a9f03fd8a28538743dfea7e2c4f013b4f"
   }
  },
- "scope": "5분할 타 인물 교차검증 + 전체 702개 단일 최종 모델 및 단독 추론 뱅크(motion_bank.npz)"
+ "scope": "5분할 타 인물 교차검증 + 전체 702개 단독 추론 모델(model.pt)"
 }

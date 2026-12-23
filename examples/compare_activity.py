@@ -58,7 +58,7 @@ def main():
     p.add_argument("--out",type=Path,default=Path("motion-activity"))
     args=p.parse_args()
     torch.set_num_threads(1)
-    model=Activity256Generator(ROOT/"final_model/model.pt",ROOT/"final_model/motion_bank.npz")
+    model=Activity256Generator(ROOT/"final_model/model.pt")
     demo=make_input(model)
     prefix,a,o,*_=demo
     ref=audit.points(prefix,a,o)[0,-1]

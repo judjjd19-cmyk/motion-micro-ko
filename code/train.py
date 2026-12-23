@@ -349,7 +349,7 @@ def finished_full(folder):
     try:
         info = json.loads(path.read_bytes())
         assert (info['version'], info['sha'], info['fold']) == (VERSION, m.SHA, 'full_702')
-        for k in ('model.pt', 'weights.npz', 'motion_bank.npz', 'history.json'):
+        for k in ('model.pt', 'history.json'):
             assert hashlib.sha256((folder / k).read_bytes()).hexdigest() == info['hashes'][k]
         return info
     except Exception:
@@ -435,28 +435,24 @@ def fit_full_model(root, d, bank, device, cv_records, max_epochs_override=None):
         best_epoch=st['best_epoch'], best_step=st['best_step'],
         train_count=len(all_ids),
         model=st['best_weights'],
+        motion_bank={key: torch.from_numpy(value)
+                     for key, value in ap.checkpoint_motion_bank(d, bank).items()},
     )
     write_file(folder / 'model.pt', encode_state(ckpt))
     check = read_state(folder / 'model.pt', 'full_702')
     assert all(torch.equal(v, check['model'][k]) for k, v in st['best_weights'].items())
 
-    b = io.BytesIO()
-    np.savez_compressed(b, **{k[2:]: v.detach().cpu().numpy() for k, v in model.params.items()})
-    write_file(folder / 'weights.npz', b.getvalue())
-
-    bank_blob = ap.export_motion_bank(d, bank)
-    write_file(folder / 'motion_bank.npz', bank_blob)
     write_file(folder / 'history.json', dump(st['history']))
 
     # End-to-end standalone inference verification (without RE_BOB_702.npz!)
-    gen = infer.Activity256Generator(folder / 'model.pt', folder / 'motion_bank.npz', device='cpu')
+    gen = infer.Activity256Generator(folder / 'model.pt', device='cpu')
     sample_out, sample_plan = gen.generate(
         d['q'][:2, :64], d['a'][:2], d['o'][:2], d['c'][:2], bank['fut_act'][:2],
         exclude_comp=d['components'][:2]
     )
     assert sample_out.shape == (2, 256, 54) and np.isfinite(sample_out).all()
     assert sample_plan.shape == (2, 256)
-    print('단독 추론기(model.pt + motion_bank.npz) 무결성 검증 통과', flush=True)
+    print('단독 추론기(model.pt) 무결성 검증 통과', flush=True)
 
     summary = dict(
         model='RE_BOB Activity256 v1.1', sha=m.SHA, version=VERSION, fold='full_702',
@@ -470,7 +466,7 @@ def fit_full_model(root, d, bank, device, cv_records, max_epochs_override=None):
         note='전체 702개(77개 인물) LOCO 학습 단일 배포 모델. 객관적 일반화 성능은 5분할 CV(folds) 기준.'
     )
     summary['hashes'] = {k: hashlib.sha256((folder / k).read_bytes()).hexdigest()
-                         for k in ['model.pt', 'weights.npz', 'motion_bank.npz', 'history.json']}
+                         for k in ['model.pt', 'history.json']}
     write_file(folder / 'done.json', dump(summary))
     print(f"최종 단일 모델 완료 · 최고 {st['best_epoch']}에폭({st['best_step']:,}스텝) · LOCO {display_line(rec)}", flush=True)
     return summary
@@ -482,7 +478,7 @@ def export_all(root, records, full_record, d):
         model='RE_BOB Activity256 v1.1', sha=m.SHA, version=VERSION,
         quality_pass_folds=passed, improved_loss_folds=improved,
         folds=records, final_model=full_record,
-        scope='5분할 타 인물 교차검증 + 전체 702개 단일 최종 모델 및 단독 추론 뱅크(motion_bank.npz)'
+        scope='5분할 타 인물 교차검증 + 전체 702개 단독 추론 모델(model.pt)'
     )
     dest = root / 'RE_BOB_Activity256_v1_1_results.zip'
     geom = io.BytesIO()
@@ -498,7 +494,7 @@ def export_all(root, records, full_record, d):
                 sub = f"fold_{r['fold']}"
                 for k in ('best.pt', 'weights.npz', 'generated.npz', 'history.json', 'done.json'):
                     fp.write(root / sub / k, sub + '/' + k)
-            for k in ('model.pt', 'weights.npz', 'motion_bank.npz', 'history.json', 'done.json'):
+            for k in ('model.pt', 'history.json', 'done.json'):
                 fp.write(root / 'final_model' / k, 'final_model/' + k)
         with zipfile.ZipFile(path) as z:
             assert z.testzip() is None
@@ -519,7 +515,7 @@ def main(drive):
     root = drive / OUTPUT / VERSION[:12]
     root.mkdir(parents=True, exist_ok=True)
     print('저장 위치 · 내 드라이브 /', root.relative_to(drive), flush=True)
-    print('1단계: 5분할 타 인물 교차검증 → 2단계: 전체 702개 최종 단일 모델 + motion_bank.npz 자동 생성', flush=True)
+    print('1단계: 5분할 타 인물 교차검증 → 2단계: 전체 702개 최종 단일 모델(model.pt) 자동 생성', flush=True)
     bank = None
     records = []
     for f in range(5):

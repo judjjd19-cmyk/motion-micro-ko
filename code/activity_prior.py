@@ -1,5 +1,4 @@
 """Actor-disjoint 64f chunk SE(3) base prior, LOCO full prior, standalone motion bank, and manifold projection."""
-import io
 import audit as m
 import decoder as dec
 from audit import np
@@ -219,22 +218,20 @@ def build_full_priors(d, bank, max_extrap=4.5):
         d['components'], query_comp=d['components'], max_extrap=max_extrap,
     )
 
-def build_inference_prior(prefix, a, o, fut_act, bank_npz, exclude_comp=None, max_extrap=4.5):
-    """Standalone inference prior from motion_bank.npz (no RE_BOB_702.npz required)."""
+def build_inference_prior(prefix, a, o, fut_act, bank, exclude_comp=None, max_extrap=4.5):
+    """Inference prior from the embedded checkpoint memory."""
     return _assemble_priors(
         prefix, a, o, fut_act,
-        bank_npz['dh_bank'], bank_npz['det_bank'],
-        bank_npz['log_e_bank'], bank_npz['low_bank'],
-        bank_npz['R_chunk'], bank_npz['leg_len'],
-        bank_npz['components'] if exclude_comp is not None else None,
+        bank['dh_bank'], bank['det_bank'],
+        bank['log_e_bank'], bank['low_bank'],
+        bank['R_chunk'], bank['leg_len'],
+        bank['components'] if exclude_comp is not None else None,
         query_comp=exclude_comp, max_extrap=max_extrap,
     )
 
-def export_motion_bank(d, bank):
-    """Serialize compact standalone motion_bank.npz (float32 chunks + skeleton geometry)."""
-    buf = io.BytesIO()
-    np.savez_compressed(
-        buf,
+def checkpoint_motion_bank(d, bank):
+    """Build a compact checkpoint memory with chunks and skeleton geometry."""
+    return dict(
         dh_bank=bank['dh_bank'].astype(np.float32),
         det_bank=bank['det_bank'].astype(np.float32),
         log_e_bank=bank['log_e_bank'].astype(np.float32),
@@ -246,4 +243,3 @@ def export_motion_bank(d, bank):
         E=d['E'].astype(np.float64),
         parents=d['parents'].astype(np.int64),
     )
-    return buf.getvalue()

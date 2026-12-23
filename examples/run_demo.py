@@ -128,7 +128,7 @@ def main():
     torch.set_num_threads(1)
     before,_=memory()
     tick=time.perf_counter()
-    model=Activity256Generator(ROOT/"final_model/model.pt",ROOT/"final_model/motion_bank.npz")
+    model=Activity256Generator(ROOT/"final_model/model.pt")
     load=time.perf_counter()-tick
     after_load,_=memory()
     inputs=make_input(model)

@@ -14,7 +14,7 @@ def main():
     p.add_argument("--out",type=Path,default=Path("motion-emotions"))
     args=p.parse_args()
     torch.set_num_threads(1)
-    model=Activity256Generator(ROOT/"final_model/model.pt",ROOT/"final_model/motion_bank.npz")
+    model=Activity256Generator(ROOT/"final_model/model.pt")
     prefix,a,o,_,fut=make_input(model)
     past=[make_control_block() for _ in range(16)]
     batch=np.stack([

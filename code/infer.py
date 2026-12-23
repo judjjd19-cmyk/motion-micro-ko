@@ -1,5 +1,4 @@
-"""Standalone single-model inference for RE_BOB Activity256 v1.1.
-Requires only model.pt (or weights.npz) and motion_bank.npz — no RE_BOB_702.npz needed."""
+"""Standalone inference from a checkpoint with an embedded motion prior."""
 from pathlib import Path
 from types import SimpleNamespace
 import numpy as np
@@ -43,19 +42,19 @@ def make_control_block(own=0, partner=0, own_text="", own_emotion="neutral",
 
 class Activity256Generator:
     """Standalone 256-frame 54-DoF motion generator."""
-    def __init__(self, model_path, bank_path, device="cpu"):
+    def __init__(self, model_path, *, device="cpu"):
         self.device = torch.device(device)
-        with np.load(Path(bank_path), allow_pickle=False) as f:
-            self.bank = {k: f[k] for k in f.files}
+        ckpt = torch.load(Path(model_path), map_location="cpu", weights_only=True)
+        if not isinstance(ckpt, dict) or "motion_bank" not in ckpt or "model" not in ckpt:
+            raise ValueError("Expected a complete Motion Micro checkpoint.")
+        self.bank = {key: value.numpy() for key, value in ckpt["motion_bank"].items()}
         m.codec = PhysicalCodec(SimpleNamespace(
             B=self.bank["B"].astype(float),
             E=self.bank["E"].astype(float),
             sk=SimpleNamespace(names=names, parents=self.bank["parents"].tolist()),
         ))
         self.model = net.torch_module().to(self.device)
-        ckpt = torch.load(Path(model_path), map_location=self.device, weights_only=True)
-        state = ckpt["model"] if isinstance(ckpt, dict) and "model" in ckpt else ckpt
-        self.model.load_state_dict(state, strict=True)
+        self.model.load_state_dict(ckpt["model"], strict=True)
         self.model.eval()
 
     @torch.no_grad()
